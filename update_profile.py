@@ -1,7 +1,4 @@
-"""Regenerate img/dark.svg and img/light.svg with live GitHub stats.
-
-Runs daily via GitHub Actions. Stdlib only, no dependencies.
-"""
+"""Regenerate img/dark.svg and img/light.svg with live GitHub stats."""
 import calendar
 import html
 import json
@@ -12,43 +9,41 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 
 USER = "Zyrexam"
-JOINED = date(2024, 1, 19)  # account creation date, shown as "Uptime"
+JOINED = date(2024, 1, 19)  # account creation, shown as Uptime
 JOINED_YEAR = 2024
-W = 56  # info column width in characters
+W = 56  # info column width
 
 ART = r"""
-             =+*****=
-           +%%%%%%%%%%#
-          =@*+++==-=+#@-
-           #-----====+%-
-           =+##*=+#*+=+
-           =--=-:-----=-
-           ==-==++=====
-            :==+++====
-             :+=+++++=
-              +++*++==:-
-           =*=:==++=-::#####*+==-
-      -+*#%%##:.:-=:..-#*#########%=
-    #######*#*-.:+++-.=###########%-
-    ######*###-.::-+-:=#############
-   #########*#-.::-+=.=#####*#######*
-  *######%####+..:=+=:=####*+###%###%
-  ####%#%%####*:.:=++--#########%###%-
- =###%%#######*:.:=++=-########%%####*
- *###%%###%###*:.:=+==-#########@%###%-
- ###%%@##%####*-::=+=+=#######% =@#####
- ##%%%@%######*-::=++**#######%  *%####
- ###%%%*######+:::-++**#######%=  #####
--%##%@+ %#####+:.:-++*########%+  +%###
-*%##%@= %####*==:.-+++#########*  +@###
-*##%%@  %##*#+:-::-+++##########   @%##
-=%%%%@  %#**#+::::-+++***######%  +%###
--%#%%@  %**#*=-.::-+++***######%= *%###
+                ++++++++++++++
+             *##+====+==========+++
+            ++++=++=++=====++=+++==+
+               +++++*+=====+++++++==+
+                     *++=+=+++=======
+                    +=#####=++======+
+                   +=*#%@@#*#%#*+++*%
+                 +++  %%##%@@@@@%%%%%*+*
+                **##***+==*%%%%%%%%%%@*=+
+                ++*+=*++++=#%%%%%%%%%@%+=*
+               *#+=======+*%@%%%%%%%%@#=*#
+             *++***###*##%%%%%%@%%%%%@*=#@
+            @#+=*@@@@@@@#++****#@%%%%%*=+#
+            #%@%@@@@%%@#=+++++#%%%%%%%@%*
+               **##%%%#*++++#%%%%%@@@@@#
+                +==========#%%%%@@@%#
+                +==+=====++#@@@@%
+                +=++===++++*%@@
+                *=++==++==*#%@%
+             #%@#=+==++=+#%@@@@#
+          #%@@@@*=++===*%@@%%%@@%#
+      #%%@@@@%@*====+*%@@%%%@%@@@@@%
+    %@@@@%%%%@%+=++#%@@%%%%@%@@%%%@@@@%
+  #@@%@%%%%@%@%#%%@@@@%%%%@%%@%@@%@@@@@@%#
+  @%%@%%%%@%%%@@@@%%%@@@@%%%%%@%%@@@@@@@@@@#
+ %%@%%%%%%%%@%%%%%%%%%%%%%%%%%%%%%%%@@@@@@@@%
+#@%%%%%%%%%@%%@%%%%%%%%%%%%%%%%%%%%%%%%%@@@@@%
 """
 
-# two tokens by design: the Actions GITHUB_TOKEN yields the contribution-style
-# commit count (public + private activity), while a PAT (ACCESS_TOKEN secret)
-# sees private repos for the repo list and LOC walk. Either falls back to the other.
+# ACCESS_TOKEN (PAT) can see private repos; GITHUB_TOKEN cannot
 TOKEN = os.environ.get("GITHUB_TOKEN") or os.environ.get("ACCESS_TOKEN") or ""
 PRIV_TOKEN = os.environ.get("ACCESS_TOKEN") or TOKEN
 
@@ -86,8 +81,7 @@ def age(b, t):
 
 
 def repo_scope():
-    # Without a PAT a token only sees public repos anyway; stating it explicitly keeps
-    # local runs and CI showing the same numbers instead of flip-flopping every night.
+    # keeps local runs and CI reporting the same numbers
     return "" if os.environ.get("ACCESS_TOKEN") else ", privacy: PUBLIC"
 
 
@@ -130,7 +124,7 @@ def fetch_stats():
 
 
 def public_repos():
-    # GraphQL repositories{} counts private repos too; the profile header shows the public one
+    # GraphQL counts private repos too; the header shows the public count
     _, resp = gh(f"https://api.github.com/users/{USER}")
     return resp["public_repos"]
 
@@ -181,8 +175,7 @@ def scan_repo(name, user_id):
 
 
 def loc(repo_names, user_id):
-    # REST stats/contributors answers 202 forever to the Actions token,
-    # so walk own commits on the default branch via GraphQL instead.
+    # REST stats/contributors 202s forever under Actions; walk commits via GraphQL
     add = rem = 0
     with ThreadPoolExecutor(max_workers=8) as pool:
         for a, r in pool.map(lambda n: scan_repo(n, user_id), repo_names):
